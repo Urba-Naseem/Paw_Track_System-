@@ -105,3 +105,34 @@ document.addEventListener("DOMContentLoaded", function () {
   // You can manually control the carousel using JavaScript too
   // carousel.cycle();  // Uncomment if you want to restart sliding manually
 });
+const client = require('prom-client');
+const register = new client.Registry();
+
+// Collect default Node.js CPU, memory, and event loop metrics
+client.collectDefaultMetrics({ register });
+
+// Custom HTTP request counter
+const httpRequestsTotal = new client.Counter({
+  name: 'pawtrack_http_requests_total',
+  help: 'Total number of HTTP requests to Paw Track backend',
+  labelNames: ['method', 'route', 'status'],
+  registers: [register],
+});
+
+// Middleware to count every incoming request
+app.use((req, res, next) => {
+  res.on('finish', () => {
+    httpRequestsTotal.inc({
+      method: req.method,
+      route: req.path,
+      status: res.statusCode,
+    });
+  });
+  next();
+});
+
+// Expose /metrics endpoint for Prometheus
+app.get('/metrics', async (req, res) => {
+  res.set('Content-Type', register.contentType);
+  res.end(await register.metrics());
+});

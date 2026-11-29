@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pawtrack-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pawtrack-backend
+  template:
+    metadata:
+      labels:
+        app: pawtrack-backend
+    spec:
+      containers:
+        - name: backend
+          image: fasiha21/backend:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+spec:
+  type: ClusterIP
+  selector:
+    app: pawtrack-backend
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
